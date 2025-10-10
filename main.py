@@ -40,7 +40,7 @@ from nene import Nene
 from animado import Animado
 import urandom
 from acciones import Acciones
-from boton import Boton
+from botonPullDown import Boton
 from estatus import Estatus
 from evento import Evento
 from tienda import Tienda
@@ -197,6 +197,7 @@ def inicializar():
     nene.inicializar()
     estatus.inicializar()
     tienda.inicializar()
+    minijuego.inicializar()
     prob_enfermar = 1
     ultima_recuperacion = ticks_ms()
     sprt_casa.cambiar_sprite("casa", 5, 32)
@@ -800,6 +801,8 @@ def procesar_despedida():
     if not aceptas:
         nene.animacion_feliz(oled)
         mensaje(f"{nene.nombre} se", "queda mas :)", 3)
+        evento_evolucion.desactivar()
+        evento_evolucion.esperar(urandom.randint(200000,400000))
         estatus.actualizar_led()
     else:
         nene.animacion_feliz(oled)
@@ -998,7 +1001,8 @@ def animacion_comer():
                         "Tacos", "Burritos", "Filipinos", "Helao", "Vainilla", "Caca", "Carbonara",
                         "Pasta", "Pipsa", "Melon", "Atun", "Choriso", "Morsilla", "T.Queso", "Choco",
                         "Verduras", "Lechita", "Sobrasada", "Cerveza", "Pescaito", "Bravas", "Mansana",
-                        "Keso", "Tetas", "Humanos", "Mais", "Pasta", "Arros.B", "Webos", "Cocretas", "KrspKrm"]
+                        "Keso", "Tetas", "Humanos", "Mais", "Pasta", "Arros.B", "Webos", "Cocretas", "KrspKrm",
+                        "Cominos", "Lasania", "Churros", "Sandia"]
     rng_comida = comidas_posibles[urandom.randint(0, len(comidas_posibles) - 1)]
 
     if estatus.llenito >= 90 or rng_comida == "Tomate":
@@ -1137,7 +1141,7 @@ def main():
             # Si está pitupinga la procesamos (judicialmente)
             if pitupinga_activa:
                 sprt_pitupinga.draw(oled)
-                if urandom.randint(0, 500) < 1:
+                if urandom.randint(0, 430) < 1:
                     nene.animacion_corazoncitos(oled)
                     estatus.cambio_felicidad(urandom.randint(1,4))
                 if urandom.randint(0, 300) < 20:
@@ -1201,10 +1205,10 @@ def main():
             # procesamos eventos aleatorios
             # Probabilidad de enfermarse
             if inventario["pastilla"]:
-                if urandom.randint(0, 40000) <= prob_enfermar and not estatus.enfermo:
+                if urandom.randint(0, 30000) <= prob_enfermar and not estatus.enfermo:
                     procesar_enfermar()
             else:
-                if urandom.randint(0, 25000) <= prob_enfermar and not estatus.enfermo:
+                if urandom.randint(0, 22000) <= prob_enfermar and not estatus.enfermo:
                     procesar_enfermar()
             # Probabilidad de reir
             if urandom.randint(0, 10000) <= 1 and estatus.felicidad > 65:
@@ -1212,7 +1216,7 @@ def main():
             # Probabilidad de moverse
             moverse()
             # Probabilidad de pitupinga
-            if not pitupinga_activa and inventario["pitupinga"] and urandom.randint(0,6800) <= 1:
+            if not pitupinga_activa and inventario["pitupinga"] and urandom.randint(0,8000) <= 1:
                 pitupinga_activa = True
                 ultima_pitupinga = ticks_ms()
                 nene.animacion_feliz(oled)
@@ -1234,7 +1238,7 @@ def main():
             sprt_zzz.draw(oled)
         
             # procesamos las entradas
-            if boton_a.is_pressed and estatus.energia > 40:
+            if boton_a.is_pressed and estatus.energia > 50:
                 sonido.play_evolucion()
                 fase_actual = 1
                 estatus.actualizar_led()
@@ -1242,7 +1246,7 @@ def main():
                     sprt_casa.cambiar_sprite("casa_lego", 5, 32)
                 else:
                     sprt_casa.cambiar_sprite("casa", 5, 32)
-            if boton_b.is_pressed and estatus.energia > 40:
+            if boton_b.is_pressed and estatus.energia > 50:
                 sonido.play_evolucion()
                 fase_actual = 1
                 estatus.actualizar_led()
@@ -1250,7 +1254,7 @@ def main():
                     sprt_casa.cambiar_sprite("casa_lego", 5, 32)
                 else:
                     sprt_casa.cambiar_sprite("casa", 5, 32)
-            if boton_c.is_pressed and estatus.energia > 40:
+            if boton_c.is_pressed and estatus.energia > 50:
                 sonido.play_evolucion()
                 fase_actual = 1
                 estatus.actualizar_led()
@@ -1277,7 +1281,7 @@ def main():
             
             # El nene recupera energia
             ahora = ticks_ms()
-            if ticks_diff(ahora, ultima_recuperacion) >= 8500:
+            if ticks_diff(ahora, ultima_recuperacion) >= 9700:
                 sonido.play_dar()
                 if inventario["lego"]:
                     estatus.cambio_energia(2)
@@ -1730,6 +1734,8 @@ def main():
 main()
 
  
+
+
 
 
 

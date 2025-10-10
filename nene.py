@@ -58,7 +58,7 @@ class Nene(Sprite):
                             "Sara", "Cosita", "Tomoko", "Pipa", "Koro", "Mona", "Hitler", "Pedo", "Fresa", "Pis",
                             "Laura", "Pedo", "Chowder", "Teamo", "Pingu", "Pinga", "Borbasor", "Flor", "Nube",
                             "Chispas", "XD", "Miau", "Papoi", "Pepote", "Crimi", "Luz", "Angel", "Curell",
-                            "Lolo", "Pinche", "Chuche", "Yotoko", "Escalope", "Poio", "Elena", "Emi"]
+                            "Lolo", "Pinche", "Chuche", "Yotoko", "Escalope", "Poio", "Elena", "Emi", "Ari", "Lana"]
         if self._registro_nenes is None:
             self._registro_nenes = set()
         disponibles = [n for n in nombres_posibles if all(n != usado[0] for usado in self._registro_nenes)]
@@ -540,4 +540,6 @@ class Nene(Sprite):
         self._registro_nenes = registro
 
     
+
+
 
