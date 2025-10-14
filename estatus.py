@@ -21,6 +21,7 @@ class Estatus:
         self._enfermo = False
         self._caca = False
         self._libro = False
+        self._indispuesto = False
         
     def inicializar(self):
         self._fase = 0
@@ -35,6 +36,7 @@ class Estatus:
         self._enfermo = False
         self._caca = False
         self._libro = False
+        self._indispuesto = False
         
     # Actualiza el color del LED segun el estado de animo
     def actualizar_led(self):
@@ -123,6 +125,14 @@ class Estatus:
     @caca.setter
     def caca(self, estado: bool):
         self._caca = bool(estado)
+        
+    @property
+    def indispuesto(self):
+        return self._indispuesto
+
+    @indispuesto.setter
+    def indispuesto(self, estado: bool):
+        self._indispuesto = bool(estado)
 
     @property
     def fase(self):
@@ -184,6 +194,8 @@ class Estatus:
 
  
     
+
+
 
 
 

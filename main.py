@@ -1212,7 +1212,24 @@ def main():
                     procesar_enfermar()
             # Probabilidad de reir
             if urandom.randint(0, 10000) <= 1 and estatus.felicidad > 65:
-               nene.animacion_feliz(oled) 
+               nene.animacion_feliz(oled)
+            # Probabilidad de ponerse indispuesto
+            tirada_indisp = urandom.randint(0, 15000)
+            if estatus.disciplina < 60:
+                if tirada_indisp <= 1:
+                    procesar_indispuesto()
+            elif estatus.disciplina < 50:
+                if tirada_indisp <= 2:
+                    procesar_indispuesto()
+            elif estatus.disciplina < 40:
+                if tirada_indisp <= 3:
+                    procesar_indispuesto()
+            elif estatus.disciplina < 30:
+                if tirada_indisp <= 4:
+                    procesar_indispuesto()
+            elif estatus.disciplina < 20:
+                if tirada_indisp <= 5:
+                    procesar_indispuesto()
             # Probabilidad de moverse
             moverse()
             # Probabilidad de pitupinga
