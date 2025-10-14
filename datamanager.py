@@ -19,27 +19,11 @@ datos_predeterminados = {
     "caca": False,
     "caramelos": 0,
     "dinero": 0,
-    "sal": False,
-    "lego": False,
-    "nutella": False,
-    "cartas": False,
-    "pintura": False,
-    "pastilla": False,
-    "vater": False,
-    "libro": False,
-    "reloj": False,
-    "relojtriste": False,
-    "gorrito": False,
-    "sombrero": False,
-    "helicopter": False,
-    "boina": False,
-    "lacito": False,
-    "pelito": False,
-    "pitupinga": False,
-    "diamante": False,
+    "tienda_items_vendidos": [],
     "sonidos": True,
     "accesorio": "ninguno",
     "tick_evolucion": 0,
+    "tick_carta": 0,
     "nenes_registrados": []
 }
 
@@ -85,8 +69,8 @@ class DataManager:
         
     def save_tienda(self, tienda):
         for nombre, info in tienda.get_items().items():
-            if nombre in self._datos:
-                self._datos[nombre] = info["vendido"]
+            if info["vendido"]:
+                self._datos["tienda_items_vendidos"].append(nombre)
                 
     def load_estatus(self, estatus):
         for clave, valor in self._datos.items():
@@ -96,14 +80,12 @@ class DataManager:
                 
     def load_tienda(self, tienda, inventario):
         for nombre, info in tienda.get_items().items():
-            if nombre in self._datos:
-                vendido = self._datos[nombre]
-                tienda.set_vendido(nombre, self._datos[nombre])
-            if nombre in inventario:
-                print(nombre)
-                print(vendido)
-                inventario[nombre] = vendido
-                    
+            if nombre in self._datos["tienda_items_vendidos"]:
+                tienda.set_vendido(nombre, True)
+                if nombre in inventario:
+                    print(nombre)
+                    inventario[nombre] = True
+            
     def load_nene(self, nene):
         for clave, valor in self._datos.items():
             attr = "_" + clave
@@ -124,6 +106,8 @@ class DataManager:
         return self._datos.get(clave)
         
     
+
+
 
 
 

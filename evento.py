@@ -31,7 +31,7 @@ class Evento:
         return ticks_diff(self._siguiente, ticks_ms())
 
     def esperar(self, ms):
-        self._siguiente = ticks_ms() + ms
+        self._siguiente += ms
         if self._activo and self._expirable:
             self._expira_en += ms
             print(self._expira_en - ticks_ms())

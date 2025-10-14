@@ -167,7 +167,7 @@ class Nene(Sprite):
             elif self._especie == "poenico":
                 self._accesorio.mover_a(self.posX + 13, self.posY - 1)
             elif self._especie == "perliano":
-                self._accesorio.mover_a(self.posX + 13, self.posY - 2)
+                self._accesorio.mover_a(self.posX + 13, self.posY)
             elif self._especie == "lilithiano":
                 self._accesorio.mover_a(self.posX + 8, self.posY - 6)
             elif self._especie == "miqiano":
@@ -182,6 +182,8 @@ class Nene(Sprite):
             return
         if accesorio == "acc_helicopter":
             self._accesorio = Animado(accesorio, 0, 0, 4, 75)
+        elif accesorio == "acc_cacerolaaccesorio":
+            self._accesorio = Animado(accesorio, 0, 0, 2, 250)
         else:
             self._accesorio = Sprite(accesorio, 0, 0)
         self.ajustar_accesorio()
@@ -314,7 +316,7 @@ class Nene(Sprite):
             "ev_caca": {"min": 150000, "max": 230000},
             "ev_atencion": {"min": 240000, "max": 320000},
             "ev_mimos": {"min": 240000, "max": 320000},
-            "ev_carta": {"min": 2250000, "max": 3875000},
+            "ev_carta": {"min": 8250000, "max": 9875000},
             "ev_evolucion": {"min": 6500000, "max": 7000000}
         }
 
@@ -329,7 +331,7 @@ class Nene(Sprite):
             "ev_caca": {"min": 75000, "max": 120000},
             "ev_atencion": {"min": 160000, "max": 210000},
             "ev_mimos": {"min": 160000, "max": 210000},
-            "ev_carta": {"min": 2250000, "max": 3875000},
+            "ev_carta": {"min": 8250000, "max": 9875000},
             "ev_evolucion": {"min": 7000000, "max": 7600000}
         }
 
@@ -344,7 +346,7 @@ class Nene(Sprite):
             "ev_caca": {"min": 150000, "max": 230000},
             "ev_atencion": {"min": 240000, "max": 320000},
             "ev_mimos": {"min": 240000, "max": 320000},
-            "ev_carta": {"min": 2250000, "max": 3875000},
+            "ev_carta": {"min": 8250000, "max": 9875000},
             "ev_evolucion": {"min": 7000000, "max": 7600000}
         }
 
@@ -359,7 +361,7 @@ class Nene(Sprite):
             "ev_caca": {"min": 160000, "max": 240000},
             "ev_atencion": {"min": 320000, "max": 400000},
             "ev_mimos": {"min": 320000, "max": 400000},
-            "ev_carta": {"min": 2250000, "max": 3875000},
+            "ev_carta": {"min": 8250000, "max": 9875000},
             "ev_evolucion": {"min": 6500000, "max": 7000000}
         }
 
@@ -374,7 +376,7 @@ class Nene(Sprite):
             "ev_caca": {"min": 150000, "max": 220000},
             "ev_atencion": {"min": 160000, "max": 230000},
             "ev_mimos": {"min": 160000, "max": 230000},
-            "ev_carta": {"min": 2250000, "max": 3875000},
+            "ev_carta": {"min": 8250000, "max": 9875000},
             "ev_evolucion": {"min": 6500000, "max": 7000000}
         }
 
@@ -389,7 +391,7 @@ class Nene(Sprite):
             "ev_caca": {"min": 120000, "max": 170000},
             "ev_atencion": {"min": 220000, "max": 300000},
             "ev_mimos": {"min": 180000, "max": 230000},
-            "ev_carta": {"min": 2250000, "max": 3875000},
+            "ev_carta": {"min": 8250000, "max": 9875000},
             "ev_evolucion": {"min": 6500000, "max": 7000000}
         }
 
@@ -404,7 +406,7 @@ class Nene(Sprite):
             "ev_caca": {"min": 130000, "max": 260000},
             "ev_atencion": {"min": 200000, "max": 300000},
             "ev_mimos": {"min": 200000, "max": 300000},
-            "ev_carta": {"min": 2250000, "max": 3875000},
+            "ev_carta": {"min": 8250000, "max": 9875000},
             "ev_evolucion": {"min": 6500000, "max": 7000000}
         }
 
@@ -419,7 +421,7 @@ class Nene(Sprite):
             "ev_caca": {"min": 160000, "max": 240000},
             "ev_atencion": {"min": 200000, "max": 300000},
             "ev_mimos": {"min": 200000, "max": 300000},
-            "ev_carta": {"min": 2250000, "max": 3875000},
+            "ev_carta": {"min": 8250000, "max": 9875000},
             "ev_evolucion": {"min": 6500000, "max": 7000000}
         }
 
@@ -434,7 +436,7 @@ class Nene(Sprite):
             "ev_caca": {"min": 130000, "max": 200000},
             "ev_atencion": {"min": 250000, "max": 320000},
             "ev_mimos": {"min": 250000, "max": 320000},
-            "ev_carta": {"min": 2250000, "max": 3875000},
+            "ev_carta": {"min": 8250000, "max": 9875000},
             "ev_evolucion": {"min": 6500000, "max": 7000000}
         }
 

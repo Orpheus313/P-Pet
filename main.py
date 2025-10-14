@@ -61,7 +61,7 @@ urandom.seed(sensor_tacto.read_u16())
 
 # Fases del juego
 # La mayoría finalmente no se han usado pero soy tonto y me da miedo quitarlas por si peta UWU
-fases_juego = ["nacimiento", "normal", "durmiendo", "jugando", "tienda", "estatus", "guardando", "despedida", "elegir_minijuego"]
+fases_juego = ["nacimiento", "normal", "durmiendo", "jugando", "tienda", "estatus", "guardando", "despedida", "elegir_minijuego", "elegir_tienda"]
 fase_actual = 1
 
 # Estatus del nene
@@ -78,6 +78,7 @@ inventario = {
     "nutella": False,
     "cartas": False,
     "pintura": False,
+    "cacerola": False,
     "pastilla": False,
     "pitupinga": False
     
@@ -94,8 +95,6 @@ sprt_mimos = Sprite("mimos", 108, 5)
 sprt_carta_ev = Sprite("carta", 108, 5)
 sprt_estrella = Sprite("estrella", 108, 5)
 sprt_zzz = Animado("zzz", 32, 29, 4, 250)
-sprt_animal_1 = Sprite("caracol", 10, 14)
-sprt_animal_2 = Sprite("caracol", 86, 14)
 sprt_carta = Sprite("carta_juego", 43, 2)
 sprt_señor_tienda = Sprite("señor_tienda", 6, 20)
 tienda = Tienda()
@@ -220,6 +219,7 @@ def cargar_datos(data_manager):
         evento.desactivar()
         evento.actualizar_siguiente()
     evento_evolucion.set_siguiente(data_manager.get("tick_evolucion") + ticks_ms())
+    evento_carta.set_siguiente(data_manager.get("tick_carta") + ticks_ms())
     if inventario["lego"]:
         sprt_casa.cambiar_sprite("casa_lego", 5, 32)
     if estatus.caca:
@@ -235,6 +235,7 @@ def guardar_datos(data_manager):
     data_manager.save_tienda(tienda)
     data_manager.save_nene(nene)
     data_manager.set("tick_evolucion", evento_evolucion.restante())
+    data_manager.set("tick_carta", evento_carta.restante())
     data_manager.guardar()
     
 
@@ -247,6 +248,7 @@ def procesar_accion(accion_elegida):
         sonido.play_error()
         nene.animacion_triste(oled)
         mensaje(f"{nene.nombre} esta", "rebelde...", 2)
+        return
 
     if accion_elegida == "accion_comer":
         procesar_comer()
@@ -264,7 +266,7 @@ def procesar_accion(accion_elegida):
         procesar_jugar()
     elif accion_elegida == "accion_tienda":
         led_rgb.pulse(colors=((1, 0, 0), (0, 1, 0), (0, 0, 1)), fps=10)
-        fase_actual = 4
+        fase_actual = 9
     elif accion_elegida == "accion_caramelo":
         procesar_caramelo()
     elif accion_elegida == "accion_estatus":
@@ -660,6 +662,7 @@ def procesar_caramelo():
         estatus.cambio_mimado(urandom.randint(1,2))
         if estatus.indispuesto:
             mensaje(f"{nene.nombre} se", "ha calmado", 2)
+            estatus.indispuesto = False
             nene.animacion_feliz(oled)
     else:
         nene.animacion_triste(oled)
@@ -729,9 +732,9 @@ def procesar_carta():
     nene_carta = Nene(especie, 0, 0, sonido)
     nene_carta.feliz()
     if especie == "tommi":
-        nene_carta.mover_a(25-int(nene_carta.ancho/2), 60 - nene.alto)
+        nene_carta.mover_a(25-int(nene_carta.ancho/2), 75 - nene.alto)
     else:
-        nene_carta.mover_a(25-int(nene_carta.ancho/2), 41 - nene.alto)
+        nene_carta.mover_a(25-int(nene_carta.ancho/2), 60 - nene.alto)
     nene_carta.especie = especie
     nene_carta.poner_accesorio(accesorio)
     # Dibujamos la escena
@@ -754,6 +757,7 @@ def procesar_carta():
     oled.fill(0)
     estatus.cambio_felicidad(urandom.randint(2,6))
     nene.animacion_corazoncitos(oled)
+    evento_carta.desactivar()
     evento_carta.actualizar_siguiente()
     
 # Procesar el acto de evolucionar
@@ -937,25 +941,7 @@ def moverse():
         if nene.posY + nene.alto < 64:
             nene.mover_y(1)
             
-# Variables del juego
-juego_animales = {
-    "nada": {"gana_a": ["nada"]},
-    "caracol": {"gana_a": ["medusa"]},
-    "cabra": {"gana_a": ["caracol", "sal"]},
-    "medusa": {"gana_a": ["cabra"]},
-    "sal": {"gana_a": ["caracol", "medusa"]}
-}
-juego_posibles = ["nada", "caracol", "cabra", "medusa"]
-juego_pts1 = 0
-juego_pts2 = 0
 
-# Inicializacion del juego
-def inicializar_jugar():
-    global juego_pts1
-    global juego_pts2
-    juego_pts1 = 0
-    juego_pts2 = 0
-    
 # Animacion de nacer
 def animacion_nacimiento():
     oled.fill(0)
@@ -1111,6 +1097,7 @@ def main():
     ultima_pitupinga = ticks_ms()
     ultima_indisp = ticks_ms()
     pitupinga_activa = False
+    index_elegir_tienda = 0
     
     data_mangr = DataManager()
     data_mangr.cargar()
@@ -1175,7 +1162,7 @@ def main():
                     sonido.play_evolucion()
 
             # Procesamos que el nene pueda estar indispuesto
-            if estatus.indispuesto and ticks_diff(ticks_ms(), ultima_indisp) >= 720000:
+            if estatus.indispuesto and ticks_diff(ticks_ms(), ultima_indisp) >= 640000:
                 nene.animacion_triste(oled)
                 estatus.indispuesto = False
 
@@ -1238,9 +1225,9 @@ def main():
             if urandom.randint(0, 10000) <= 1 and estatus.felicidad > 65:
                nene.animacion_feliz(oled)
             # Probabilidad de ponerse indispuesto
-            tirada_indisp = urandom.randint(0, 15000)
-            if estatus.disciplina < 60:
-                prob_indsp = int((60 - estatus.disciplina) ** 1.07)
+            tirada_indisp = urandom.randint(0, 450000)
+            if estatus.disciplina < 70 and not estatus.indispuesto and not estatus.fase == "Bebe":
+                prob_indsp = int((70 - estatus.disciplina) ** 1.05)
                 if tirada_indisp < prob_indsp:
                     ultima_indisp = ticks_ms()
                     procesar_indisp()
@@ -1369,334 +1356,66 @@ def main():
         # ----------  FASE DE JUGAR ----------
         elif fases_juego[fase_actual] == "jugando":
             led_rgb.pulse(colors=((1, 0, 0), (0, 1, 0), (0, 0, 1)), fps=10)
+            
             # Juego de caracol, cabra, medusa
             if minijuegos.get_minijuego_name() == "C.C.M":
-                # inicializamos el juego
-                inicializar_jugar()
-                sal_usada = False
-        
-                # Bucle principal (hasta que uno gane mejor de 3)
-                while juego_pts1 < 2 and juego_pts2 < 2:
-                    decision_jug = "nada"
-                    contador = 0
-                    # Contamos hasta 3 para dejar elegir
-                    sonido.play_321()
-                    for i in range(30):
-                        
-                        # limpiar pantalla
-                        oled.fill(0)
-                        # dibujar margen
-                        fbuf = framebuf.FrameBuffer(bytearray(128 * 64 * 1), 128, 64, framebuf.MONO_HLSB)
-                        fbuf.rect(0, 0, 128, 64, 1)
-                        # Comprobamos si ha pasado un segundo
-                        contador = 3 - (i // 10)
-                        # Enseñamos el tiempo restante
-                        fbuf.text(f"{contador}!!!", 48, 28)
-                        oled.blit(fbuf, 0, 0)
-                
-                        # Leemos la decision del jugador
-                        if boton_a.is_pressed:
-                            if decision_jug == "caracol" and not sal_usada and inventario["sal"]:
-                                decision_jug = "sal"
-                            else:
-                                decision_jug = "caracol"
-                        if boton_b.is_pressed:
-                            if decision_jug == "cabra" and not sal_usada and inventario["sal"]:
-                                decision_jug = "sal"
-                            else:
-                                decision_jug = "cabra"
-                        if boton_c.is_pressed:
-                            if decision_jug == "medusa" and not sal_usada and inventario["sal"]:
-                                decision_jug = "sal"
-                            else:
-                                decision_jug = "medusa"
-                    
-                        # enseñamos y dejamos pasar frames
-                        show()
-                        sleep(0.07)
-                
-                    # Elegimos la decision del nene y desactivamos la sal si la ha elegido el jugador
-                    decision_nene = juego_posibles[urandom.randint(1, 3)]
-                    if decision_jug == "sal":
-                        sal_usada = True
-                    # limpiar pantalla
-                    oled.fill(0)
-                    # dibujar margen
-                    fbuf = framebuf.FrameBuffer(bytearray(128 * 64 * 1), 128, 64, framebuf.MONO_HLSB)
-                    fbuf.rect(0, 0, 128, 64, 1)
-                    oled.blit(fbuf, 0, 0)
-            
-                    # dibujamos los animales decididos
-                    if not decision_jug == "nada":
-                        sprt_animal_1.cambiar_sprite(decision_jug, 13, 14)
-                        sprt_animal_1.draw(oled)
-                    sprt_animal_2.cambiar_sprite(decision_nene, 83, 14)
-                    sprt_animal_2.draw(oled)
-            
-                    # Escrbimos el VS.
-                    fbuf = framebuf.FrameBuffer(bytearray(24), 24, 8, framebuf.MONO_HLSB)
-                    fbuf.text("VS", 0, 0)
-                    oled.blit(fbuf, 59, 28)
-            
-                    # Comprobamos a ver quien ha ganado
-                    if decision_nene in juego_animales[decision_jug]["gana_a"]:
-                        sonido.play_acierto()
-                        juego_pts1 += 1
-                    elif decision_jug in juego_animales[decision_nene]["gana_a"]  or decision_jug == "nada":
-                        sonido.play_error()
-                        juego_pts2 += 1
-                    show()
-                    sleep(2)
-            
-                    # Enseñamos quien gana
-                    oled.fill(0)
-                    fbuf = framebuf.FrameBuffer(bytearray(128 * 64 * 1), 128, 64, framebuf.MONO_HLSB)
-                    fbuf.rect(0, 0, 128, 64, 1)
-                    fbuf.text(f"{juego_pts1} - {juego_pts2}", 44, 28)
-                    oled.blit(fbuf, 0, 0)
-                    show()
-                    sleep(1.5)
-            
-                # Terminar el juego
-                oled.fill(0)
-                sprt_casa.draw(oled)
+                minijuegos.minijuego_ccm(oled, boton_a, boton_b, boton_c, sonido, estatus, inventario, sprt_casa,
+                       procesar_ganar=procesar_ganar, procesar_perder=procesar_perder, procesar_dormir=procesar_dormir, show=show)
                 fase_actual = 1
-                estatus.actualizar_led()
-                if juego_pts1 == 2:
-                    if estatus.energia < 15:
-                        procesar_dormir()
-                    procesar_ganar()
-                else:
-                    if estatus.energia < 15:
-                        procesar_dormir()
-                    procesar_perder()
                     
             # Juego de memoria
             elif minijuegos.get_minijuego_name() == "Cartas":
-                # Inicializamos el juego
-                ronda = 3
-                derrota = False
-                # Contamos hasta 3
-                while not derrota:
-                    sonido.play_321()
-                    for i in range(30):
-                        
-                        # limpiar pantalla
-                        oled.fill(0)
-                        # dibujar margen
-                        fbuf = framebuf.FrameBuffer(bytearray(128 * 64 * 1), 128, 64, framebuf.MONO_HLSB)
-                        fbuf.rect(0, 0, 128, 64, 1)
-                        # Comprobamos si ha pasado un segundo
-                        contador = 3 - (i // 10)
-                        # Enseñamos el tiempo restante
-                        fbuf.text(f"{contador}!!!", 48, 28)
-                        oled.blit(fbuf, 0, 0)
-                        # enseñamos y dejamos pasar frames
-                        show()
-                        sleep(0.07)
-                    # Inicializamos la lista de cartas
-                    lista_cartas = []
-                    # Mostramos las cartas a memorizar
-                    for i in range(ronda):
-                        sal_usada = False
-                        # limpiar pantalla
-                        oled.fill(0)
-                        # dibujar margen
-                        fbuf = framebuf.FrameBuffer(bytearray(128 * 64 * 1), 128, 64, framebuf.MONO_HLSB)
-                        fbuf.rect(0, 0, 128, 64, 1)
-                        oled.blit(fbuf, 0, 0)
-                        # enseñamos y dejamos pasar frames
-                        show()
-                        sleep(0.4)
-                        # dibujar carta
-                        sprt_carta.draw(oled)
-                        # Seleccionamos aleatoriamente la carta a mostrar
-                        eleccion = urandom.randint(1, 3)
-                        # dibujamos eleccion
-                        sprt_animal_1.cambiar_sprite(juego_posibles[eleccion], 46, 12)
-                        sprt_animal_1.draw(oled)
-                        # Añadimos la eleccion al array
-                        lista_cartas.append(eleccion)
-                        # enseñamos y dejamos pasar frames
-                        show()
-                        if ronda < 8:
-                            sleep(1.05)
-                        elif ronda < 10:
-                            sleep(0.95)
-                        else:
-                            sleep(0.75)
-                        # limpiar pantalla
-                        oled.fill(0)
-                        # dibujar margen
-                        fbuf = framebuf.FrameBuffer(bytearray(128 * 64 * 1), 128, 64, framebuf.MONO_HLSB)
-                        fbuf.rect(0, 0, 128, 64, 1)
-                        oled.blit(fbuf, 0, 0)
-                        # enseñamos y dejamos pasar frames
-                        show()
-                        sleep(0.4)
-                    # El jugador debe introducir el patron correcto
-                    i = 0
-                    sal_usada = False
-                    while i < ronda and not derrota:
-                        # limpiar pantalla
-                        oled.fill(0)
-                        # dibujar margen
-                        fbuf = framebuf.FrameBuffer(bytearray(128 * 64 * 1), 128, 64, framebuf.MONO_HLSB)
-                        fbuf.rect(0, 0, 128, 64, 1)
-                        # Enseñamos las entradas restantes
-                        fbuf.text(f"{ronda-i}...", 48, 28)
-                        oled.blit(fbuf, 0, 0)
-                        # Leemos la entrada
-                        if boton_a.is_pressed:
-                            if lista_cartas[i] == 1:
-                                i += 1
-                            else:
-                                if not sal_usada and inventario["sal"]:
-                                    parpadear(1)
-                                    sal_usada = True
-                                else:
-                                    derrota = True
-                        if boton_b.is_pressed:
-                            if lista_cartas[i] == 2:
-                                i += 1
-                            else:
-                                if not sal_usada and inventario["sal"]:
-                                    parpadear(1)
-                                    sal_usada = True
-                                else:
-                                    derrota = True
-                        if boton_c.is_pressed:
-                            if lista_cartas[i] == 3:
-                                i += 1
-                            else:
-                                if not sal_usada and inventario["sal"]:
-                                    parpadear(1)
-                                    sal_usada = True
-                                else:
-                                    derrota = True
-                        if derrota:
-                            sonido.play_error()
-                            parpadear(3)
-                        # enseñamos y dejamos pasar frames
-                        show()
-                        sleep(0.07)
-                    # Comprobamos si el jugador ha fallado o no
-                    if derrota:
-                        fase_actual = 1
-                        oled.fill(0)
-                        estatus.actualizar_led()
-                        if estatus.energia < 15:
-                            procesar_dormir()
-                        final_cartas(ronda - 2)
-                    else:
-                        sonido.play_acierto()
-                        parpadear(5)
-                        ronda += 1
-        
+                minijuegos.minijuego_memoria(oled, boton_a, boton_b, boton_c, sonido, estatus, inventario, sprt_carta, show, procesar_dormir, final_cartas, parpadear)
+                fase_actual = 1
+                
             elif minijuegos.get_minijuego()["nombre"] == "Pintar":
-                derrota = False
-                ronda = 1
-                sprt_lienzo = Animado("lienzo", 86, 13, 4, 200)
-                nene.mover_a(50-int(nene.ancho/2), 60- nene.alto)
-                nene.ajustar_accesorio()
-                # Diccionario de colores
-                paleta_vistosa = [
-                    (10,0,0), (0,10,0), (0,0,10),
-                    (10,10,0), (10,0,10), (0,10,10),
-                    (10,4,0), (10,0,4), (8,0,10), (0,8,10),
-                    (10,6,0), (8,8,0), (0,10,4), (10,2,6),
-                    (6,2,10), (2,10,8), (8,10,2), (10,4,8),
-                    (6,0,10), (10,8,2), (4,8,10), (2,10,6),
-                    (10,2,4), (10,10,10)
-                ]
-                paleta_vistosa_dict = {color: False for color in paleta_vistosa}
-                while not derrota:
-                    # limpiar pantalla
-                    oled.fill(0)
-                    sonido.play_barrer()
-                    # Generamos el color aleatorio que no haya sido elegido antes
-                    R, G, B = paleta_vistosa[urandom.randint(0, len(paleta_vistosa)-1)]
-                    while ((paleta_vistosa_dict[(R,G,B)])):
-                        R, G, B = paleta_vistosa[urandom.randint(0, len(paleta_vistosa)-1)]
-                    paleta_vistosa_dict[(R,G,B)] = True
-                    led_rgb.color = (R*25, G*25, B*25)
-                    # Mensaje y reseteamos el led
-                    mensaje("Reproduce", "el color!", 5, volum=False)
-                    led_rgb.color = (0,0,0)
-                    # Cogemos los ticks de ese momento
-                    r_jug = 0
-                    g_jug = 0
-                    b_jug = 0
-                    comienzo_pintar = ticks_ms()
-                    sonido.play_10()
-                    while ticks_diff(ticks_ms(), comienzo_pintar) < 10000:
-                        # dibujar margen
-                        fbuf = framebuf.FrameBuffer(bytearray(128 * 64 * 1), 128, 64, framebuf.MONO_HLSB)
-                        fbuf.rect(0, 0, 128, 64, 1)
-                        oled.blit(fbuf, 0, 0)
-                        # dibujar sprites
-                        sprt_lienzo.draw(oled)
-                        nene.draw(oled)
-                        # movimiento del nene
-                        if urandom.randint(0, 200) < 23:
-                            nene.mover_x(urandom.randint(-1,1))
-                        # leemos las entradas
-                        if boton_a.is_pressed:
-                            r_jug = min(r_jug + 1, 10)
-                            led_rgb.color = (r_jug*25,g_jug*25,b_jug*25)
-                        if boton_b.is_pressed:
-                            g_jug = min(g_jug + 1, 10)
-                            led_rgb.color = (r_jug*25,g_jug*25,b_jug*25)
-                        if boton_c.is_pressed:
-                            b_jug = min(b_jug + 1, 10)
-                            led_rgb.color = (r_jug*25,g_jug*25,b_jug*25)
-                        show()
-                        sleep(0.07)
-                    parpadear(5)
-                    led_rgb.color = (r_jug*25,g_jug*25,b_jug*25)
-                    sonido.play_dar()
-                    sleep(0.7)
-                    led_rgb.color = (0,0,0)
-                    sleep(0.4)
-                    led_rgb.color = (R*25, G*25, B*25)
-                    sonido.play_dar()
-                    sleep(0.7)
-                    led_rgb.color = (0,0,0)
-                    sleep(0.4)
-                    led_rgb.color = (r_jug*25,g_jug*25,b_jug*25)
-                    sonido.play_dar()
-                    sleep(0.7)
-                    led_rgb.color = (0,0,0)
-                    sleep(0.4)
-                    led_rgb.color = (R*25, G*25, B*25)
-                    sonido.play_dar()
-                    sleep(0.7)
-                    # Comprobamos si el jugador se ha acercado
-                    diferencia = ((R - r_jug)**2 + (G - g_jug)**2 + (B - b_jug)**2)**0.5
-                    if diferencia <= 3:
-                        nene.animacion_feliz(oled)
-                    else:
-                        derrota = True
-                        nene.animacion_triste(oled)
+                minijuegos.minijuego_pintar(oled, boton_a, boton_b, boton_c, sonido, estatus, inventario, nene, led_rgb, mensaje, show, procesar_dormir, final_cartas, parpadear)
+                fase_actual = 1
                         
-                    if all(paleta_vistosa_dict.values()):
-                        parpadear(5)
-                        sonido.play_evolucion()
-                        mensaje("Has superado", "el arcoiris!", 2, volum=False)
-                        derrota = True
-                        
-                    if derrota :
-                        fase_actual = 1
-                        oled.fill(0)
-                        estatus.actualizar_led()
-                        if estatus.energia < 15:
-                            procesar_dormir()
-                        final_cartas(ronda)
-                    else:
-                        sonido.play_acierto()
-                        parpadear(5)
-                        ronda += 1
-                        
+        
+        # ----------  FASE DE ELEGIR TIENDA ----------
+        elif fases_juego[fase_actual] == "elegir_tienda":
+            
+            # Sprite de flechita
+            sprt_flechita = Sprite("flechita", 85, 23 + 12*index_elegir_tienda)
+            
+            # limpiar pantalla
+            oled.fill(0)
+
+            # escribir apartados y dibujar la flechita
+            fbuf = framebuf.FrameBuffer(bytearray(128 * 64 * 1), 128, 64, framebuf.MONO_HLSB)
+            fbuf.rect(0, 0, 128, 64, 1)
+            fbuf.text("Apartados:", 24, 7)
+            fbuf.text("Articulos", 8, 23)
+            fbuf.text("Mejoras", 8, 35)
+            fbuf.text("Ropa", 8, 47)
+            oled.blit(fbuf, 0, 0)
+            
+            sprt_flechita.draw(oled)
+            
+            # Retrasamos los eventos
+            for evento in eventos:
+                evento.esperar(75)
+            
+            # procesamos las entradas
+            if boton_a.is_pressed:
+                sonido.play_toggle()
+                index_elegir_tienda += 1
+                if index_elegir_tienda > 2:
+                    index_elegir_tienda = 0
+            if boton_b.is_pressed:
+                sonido.play_acierto()
+                tienda.set_apartado(index_elegir_tienda)
+                fase_actual = 4
+            if boton_c.is_pressed:
+                sonido.play_error()
+                estatus.actualizar_led()
+                fase_actual = 1
+            
+            # enseñamos y dejamos pasar frames
+            show()
+            sleep(0.07)
+            
         
         # ----------  FASE DE TIENDA ----------
         elif fases_juego[fase_actual] == "tienda":
@@ -1730,8 +1449,7 @@ def main():
                 procesar_compra()
             if boton_c.is_pressed:
                 sonido.play_error()
-                estatus.actualizar_led()
-                fase_actual = 1
+                fase_actual = 9
         
             # enseñamos y dejamos pasar frames
             show()
@@ -1765,6 +1483,8 @@ def main():
 main()
 
  
+
+
 
 
 
