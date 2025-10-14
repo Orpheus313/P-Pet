@@ -241,6 +241,13 @@ def guardar_datos(data_manager):
 # Procesar la accion elegida
 def procesar_accion(accion_elegida):
     global fase_actual
+
+    if estatus.indispuesto and (accion_elegida == "accion_comer" or accion_elegida == "accion_limpiar"
+                                or accion_elegida == "accion_medicina" or accion_elegida == "accion_jugar"):
+        sonido.play_error()
+        nene.animacion_triste(oled)
+        mensaje(f"{nene.nombre} esta", "rebelde...", 2)
+
     if accion_elegida == "accion_comer":
         procesar_comer()
     elif accion_elegida == "accion_limpiar" and estatus.caca:
@@ -442,11 +449,11 @@ def procesar_comer():
         if inventario["nutella"]:
             estatus.cambio_llenito(urandom.randint(2, 5))
             estatus.cambio_felicidad(urandom.randint(1, 3))
-        if estatus.llenito >= 80:
-            if inventario["nutella"] and urandom.randint(0, 100) < 40:
+        if estatus.llenito >= 75:
+            if inventario["nutella"] and urandom.randint(0, 100) < 60:
                 estatus.cambio_atiborrado(1)
             estatus.cambio_atiborrado(1)
-            estatus.cambio_felicidad(urandom.randint(-2,-1))
+            estatus.cambio_felicidad(urandom.randint(-4,-2))
     else:
         nene.animacion_triste(oled)
         estatus.cambio_felicidad(-1)
@@ -481,6 +488,13 @@ def procesar_enfermar():
         evento_evolucion.desactivar()
         evento_evolucion.esperar(urandom.randint(200000,400000))
 
+# Procesar los efectos de ponerse indispuesto
+def procesar_indisp():
+    sonido.play_error()
+    nene.animacion_triste(oled)
+    nene.animacion_triste(oled)
+    estatus.indispuesto = True
+
 # Procesar los efectos de curar
 def procesar_curar():
     prob_curarse = 40
@@ -501,6 +515,7 @@ def procesar_jugar():
     global fase_actual
     if estatus.energia > 15:
         sonido.play_feliz()
+        estatus.cambio_energia(urandom.randint(-9, -5))
         led_rgb.pulse(colors=((1, 0, 0), (0, 1, 0), (0, 0, 1)), fps=10)
         nene.animacion_feliz(oled)
         for it in inventario:
@@ -563,7 +578,6 @@ def final_cartas(ronda):
         estatus.cambio_felicidad(urandom.randint(-4, -2))
         estatus.cambio_disciplina(urandom.randint(0, 2))
     estatus.cambio_dinero(inc_dinero)
-    estatus.cambio_energia(urandom.randint(-5, -3))
     
 # Procesa la compra realizada
 # Esta funcion da absoluto asco, en un futuro hare mas categorias de objetos (mascota, power-up, activable, etc) para que sea menos fea
@@ -644,6 +658,9 @@ def procesar_caramelo():
         estatus.cambio_disciplina(urandom.randint(-5, -2))
         estatus.cambio_caramelos(-1)
         estatus.cambio_mimado(urandom.randint(1,2))
+        if estatus.indispuesto:
+            mensaje(f"{nene.nombre} se", "ha calmado", 2)
+            nene.animacion_feliz(oled)
     else:
         nene.animacion_triste(oled)
         mensaje("Jolines :(", "No quedan...", 1.5)
@@ -737,6 +754,7 @@ def procesar_carta():
     oled.fill(0)
     estatus.cambio_felicidad(urandom.randint(2,6))
     nene.animacion_corazoncitos(oled)
+    evento_carta.actualizar_siguiente()
     
 # Procesar el acto de evolucionar
 def procesar_evolucion():
@@ -1091,6 +1109,7 @@ def main():
     global sensor_presionado
     
     ultima_pitupinga = ticks_ms()
+    ultima_indisp = ticks_ms()
     pitupinga_activa = False
     
     data_mangr = DataManager()
@@ -1155,6 +1174,11 @@ def main():
                     nene.animacion_feliz(oled)
                     sonido.play_evolucion()
 
+            # Procesamos que el nene pueda estar indispuesto
+            if estatus.indispuesto and ticks_diff(ticks_ms(), ultima_indisp) >= 720000:
+                nene.animacion_triste(oled)
+                estatus.indispuesto = False
+
             # procesamos las entradas
             if boton_a.is_pressed:
                 sonido.play_toggle()
@@ -1216,20 +1240,10 @@ def main():
             # Probabilidad de ponerse indispuesto
             tirada_indisp = urandom.randint(0, 15000)
             if estatus.disciplina < 60:
-                if tirada_indisp <= 1:
-                    procesar_indispuesto()
-            elif estatus.disciplina < 50:
-                if tirada_indisp <= 2:
-                    procesar_indispuesto()
-            elif estatus.disciplina < 40:
-                if tirada_indisp <= 3:
-                    procesar_indispuesto()
-            elif estatus.disciplina < 30:
-                if tirada_indisp <= 4:
-                    procesar_indispuesto()
-            elif estatus.disciplina < 20:
-                if tirada_indisp <= 5:
-                    procesar_indispuesto()
+                prob_indsp = int((60 - estatus.disciplina) ** 1.07)
+                if tirada_indisp < prob_indsp:
+                    ultima_indisp = ticks_ms()
+                    procesar_indisp()
             # Probabilidad de moverse
             moverse()
             # Probabilidad de pitupinga
