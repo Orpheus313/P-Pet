@@ -58,7 +58,8 @@ class Nene(Sprite):
                             "Sara", "Cosita", "Tomoko", "Pipa", "Koro", "Mona", "Hitler", "Pedo", "Fresa", "Pis",
                             "Laura", "Pedo", "Chowder", "Teamo", "Pingu", "Pinga", "Borbasor", "Flor", "Nube",
                             "Chispas", "XD", "Miau", "Papoi", "Pepote", "Crimi", "Luz", "Angel", "Curell",
-                            "Lolo", "Pinche", "Chuche", "Yotoko", "Escalope", "Poio", "Elena", "Emi", "Ari", "Lana"]
+                            "Lolo", "Pinche", "Chuche", "Yotoko", "Escalope", "Poio", "Elena", "Emi", "Ari", "Lana",
+                            "Fares"]
         if self._registro_nenes is None:
             self._registro_nenes = set()
         disponibles = [n for n in nombres_posibles if all(n != usado[0] for usado in self._registro_nenes)]
@@ -98,6 +99,9 @@ class Nene(Sprite):
     # Animaciones
     def feliz(self):
         self.load_bytemap(self._archivo + str(1))
+        
+    def serio(self):
+        self.load_bytemap(self._archivo + str(0))
     
     def animacion_feliz(self, oled):
         self._sonido.play_feliz()
@@ -197,8 +201,11 @@ class Nene(Sprite):
     def evolucionar(self, estatus):
         # Si es bebe evoluciona en Nene, P o en M
         if estatus.fase == "Bebe":
+            # Si lo has atiborrado muchismo -> 100% M 0% P
+            if estatus.atiborrado > 25:
+                self.evol_nene_m()
             # Si lo has atiborrado mucho -> 85% M 15% P
-            if estatus.atiborrado > 18:
+            elif estatus.atiborrado > 18:
                 if urandom.randint(0, 100) < 85:
                     self.evol_nene_m()
                 else:
@@ -252,8 +259,8 @@ class Nene(Sprite):
                         
             # Si es P, en Miqiano, Qimienico o Tommi
             else:
-                # Si la disciplina esta entre 40 y 60, tienes >= 20 de atiborrado y le has dado >= 20 caramelos -> Tommi
-                if estatus.disciplina >= 40 and estatus.disciplina <= 60 and estatus.atiborrado >= 50 and estatus.mimado >= 17:
+                # Si la disciplina esta entre 40 y 60, tienes >= 40 de atiborrado y le has dado >= 17 caramelos -> Tommi
+                if estatus.disciplina >= 40 and estatus.disciplina <= 60 and estatus.atiborrado >= 40 and estatus.mimado >= 17:
                     self.evol_tommi()
                 # Si disciplina < 30 -> 95% Qimienico 5% Miqiano
                 elif estatus.disciplina < 30:
@@ -523,6 +530,9 @@ class Nene(Sprite):
             return "ninguno"
         else:
             return re.sub(r'\d+$', '', self._accesorio.name)
+        
+    def get_accesorio_object(self):
+        return self._accesorio
     
     @property
     def registro(self):
@@ -542,6 +552,8 @@ class Nene(Sprite):
         self._registro_nenes = registro
 
     
+
+
 
 
 

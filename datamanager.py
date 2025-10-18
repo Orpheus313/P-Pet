@@ -20,6 +20,7 @@ datos_predeterminados = {
     "caramelos": 0,
     "dinero": 0,
     "tienda_items_vendidos": [],
+    "logros_desbloqueados": [],
     "sonidos": True,
     "accesorio": "ninguno",
     "tick_evolucion": 0,
@@ -71,6 +72,9 @@ class DataManager:
         for nombre, info in tienda.get_items().items():
             if info["vendido"]:
                 self._datos["tienda_items_vendidos"].append(nombre)
+        for nombre, info in tienda.get_logros().items():
+            if info[0]:
+                self._datos["logros_desbloqueados"].append((nombre, info[1]))
                 
     def load_estatus(self, estatus):
         for clave, valor in self._datos.items():
@@ -78,13 +82,22 @@ class DataManager:
             if hasattr(estatus, attr):
                 setattr(estatus, attr, valor)
                 
-    def load_tienda(self, tienda, inventario):
+    def load_tienda(self, tienda, inventario, mascotas):
         for nombre, info in tienda.get_items().items():
             if nombre in self._datos["tienda_items_vendidos"]:
                 tienda.set_vendido(nombre, True)
                 if nombre in inventario:
                     print(nombre)
                     inventario[nombre] = True
+                if tienda.get_items()[nombre]["categoria"] == "mascota":
+                    mascotas.append(nombre)
+        for item in self._datos["logros_desbloqueados"]:
+            nombre, her = item
+            if her == 1:
+                tienda.ganar_logro(nombre)
+            else:
+                tienda.ganar_logro(nombre, heredar=True)
+            
             
     def load_nene(self, nene):
         for clave, valor in self._datos.items():
@@ -106,6 +119,8 @@ class DataManager:
         return self._datos.get(clave)
         
     
+
+
 
 
 

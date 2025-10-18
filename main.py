@@ -40,7 +40,7 @@ from nene import Nene
 from animado import Animado
 import urandom
 from acciones import Acciones
-from botonPullDown import Boton
+from botonPullUp import Boton
 from estatus import Estatus
 from evento import Evento
 from tienda import Tienda
@@ -79,16 +79,17 @@ inventario = {
     "cartas": False,
     "pintura": False,
     "cacerola": False,
-    "pastilla": False,
-    "pitupinga": False
+    "pastilla": False
     
 }
+
+mascotas = []
 
 # Entidades principales
 nene = Nene("bebe", 40, 44, sonido)
 sprt_caquita = Animado("caca", 105, 48, 2, 500)
 sprt_casa = Sprite("casa", 5, 32)
-sprt_pitupinga = Animado("pitupinga", 80, 39, 4, 90)
+sprt_mascota = Animado("pitupinga", 80, 39, 4, 90)
 sprt_enfermedad = Sprite("enfermedad", 108, 5)
 sprt_atencion = Sprite("atencion", 108, 5)
 sprt_mimos = Sprite("mimos", 108, 5)
@@ -196,9 +197,10 @@ def inicializar():
     nene.inicializar()
     estatus.inicializar()
     tienda.inicializar()
-    minijuego.inicializar()
+    minijuegos.inicializar()
     prob_enfermar = 1
     ultima_recuperacion = ticks_ms()
+    mascotas = []
     sprt_casa.cambiar_sprite("casa", 5, 32)
     for item in inventario:
         inventario[item] = False
@@ -213,8 +215,9 @@ def cargar_datos(data_manager):
     else:
         sonido.apagar()
     data_manager.load_estatus(estatus)
-    data_manager.load_tienda(tienda, inventario)
+    data_manager.load_tienda(tienda, inventario, mascotas)
     data_manager.load_nene(nene)
+    tienda.actualizar_disponibles(estatus)
     for evento in eventos:
         evento.desactivar()
         evento.actualizar_siguiente()
@@ -451,7 +454,7 @@ def procesar_comer():
         if inventario["nutella"]:
             estatus.cambio_llenito(urandom.randint(2, 5))
             estatus.cambio_felicidad(urandom.randint(1, 3))
-        if estatus.llenito >= 75:
+        if estatus.llenito > 80:
             if inventario["nutella"] and urandom.randint(0, 100) < 60:
                 estatus.cambio_atiborrado(1)
             estatus.cambio_atiborrado(1)
@@ -517,7 +520,7 @@ def procesar_jugar():
     global fase_actual
     if estatus.energia > 15:
         sonido.play_feliz()
-        estatus.cambio_energia(urandom.randint(-9, -5))
+        estatus.cambio_energia(urandom.randint(-7, -4))
         led_rgb.pulse(colors=((1, 0, 0), (0, 1, 0), (0, 0, 1)), fps=10)
         nene.animacion_feliz(oled)
         for it in inventario:
@@ -530,7 +533,7 @@ def procesar_jugar():
     
 # Procesar los efectos de ganar al nene
 def procesar_ganar():
-    inc_dinero = urandom.randint(3, 5)
+    inc_dinero = urandom.randint(3, 7)
     fbuf = framebuf.FrameBuffer(bytearray(24), 24, 8, framebuf.MONO_HLSB)
     fbuf.text(f"+{inc_dinero}$", 0, 0)
     oled.blit(fbuf, 94, 15)
@@ -538,7 +541,8 @@ def procesar_ganar():
     nene.ajustar_accesorio()
     nene.animacion_triste(oled)
     nene.animacion_triste(oled)
-    estatus.cambio_disciplina(urandom.randint(1, 3))
+    estatus.cambio_energia(urandom.randint(1, 3))
+    estatus.cambio_disciplina(urandom.randint(2, 5))
     estatus.cambio_felicidad(urandom.randint(1, 3))
     estatus.cambio_dinero(inc_dinero)
     
@@ -553,14 +557,14 @@ def procesar_perder():
     nene.ajustar_accesorio()
     nene.animacion_feliz(oled)
     nene.animacion_feliz(oled)
-    estatus.cambio_disciplina(urandom.randint(-2, 0))
+    estatus.cambio_disciplina(urandom.randint(-3, 0))
     estatus.cambio_felicidad(urandom.randint(3, 5))
     estatus.cambio_dinero(inc_dinero)
     
-# Procesar el final del juego de las cartas():
+# Procesar el final del juego de las cartas
 def final_cartas(ronda):
     sprt_casa.draw(oled)
-    inc_dinero = urandom.randint(ronda - 1, ronda)
+    inc_dinero = urandom.randint(ronda - 1, ronda + 1)
     fbuf = framebuf.FrameBuffer(bytearray(24), 24, 8, framebuf.MONO_HLSB)
     fbuf.text(f"+{inc_dinero}$", 0, 0)
     oled.blit(fbuf, 94, 15)
@@ -580,6 +584,40 @@ def final_cartas(ronda):
         estatus.cambio_felicidad(urandom.randint(-4, -2))
         estatus.cambio_disciplina(urandom.randint(0, 2))
     estatus.cambio_dinero(inc_dinero)
+    
+# Procesar el final del juego de cocinar
+def final_cocina(puntos):
+    sprt_casa.draw(oled)
+    inc_dinero = max(1 + urandom.randint(int(puntos/5) - 2, int(puntos/5) + 2), 0)
+    fbuf = framebuf.FrameBuffer(bytearray(24), 24, 8, framebuf.MONO_HLSB)
+    fbuf.text(f"+{inc_dinero}$", 0, 0)
+    oled.blit(fbuf, 94, 15)
+    nene.mover_a(40, 64 - nene.alto)
+    nene.ajustar_accesorio()
+    if inc_dinero > 8:
+        nene.animacion_feliz(oled)
+        nene.animacion_feliz(oled)
+        estatus.cambio_felicidad(urandom.randint(3, 6))
+        estatus.cambio_disciplina(urandom.randint(2, 6))
+    elif inc_dinero > 5:
+        nene.animacion_feliz(oled)
+        estatus.cambio_felicidad(urandom.randint(2, 4))
+        estatus.cambio_disciplina(urandom.randint(1, 4))
+    else:
+        nene.animacion_triste(oled)
+        estatus.cambio_felicidad(urandom.randint(-4, -2))
+        estatus.cambio_disciplina(urandom.randint(0, 2))
+    estatus.cambio_dinero(inc_dinero)
+    if puntos >= 50 and not tienda.get_logro("cocina50")[0]:
+        sonido.play_evolucion()
+        mensaje("Mas de 50?", "Menudo chef!", 2)
+        mensaje("Desbloqueaste", "algo nuevo...", 2)
+        tienda.ganar_logro("cocina50")
+    if puntos >= 70 and not tienda.get_logro("cocina70")[0]:
+        sonido.play_evolucion()
+        mensaje("+70 puntos?!", "Almondingas!", 2)
+        mensaje("Desbloqueaste", "algo nuevo...", 2)
+        tienda.ganar_logro("cocina70")
     
 # Procesa la compra realizada
 # Esta funcion da absoluto asco, en un futuro hare mas categorias de objetos (mascota, power-up, activable, etc) para que sea menos fea
@@ -613,6 +651,8 @@ def procesar_compra():
                 estatus.actualizar_led()
             elif item_comprado == "diamante":
                 nene.activar_diamante()
+            elif tienda.get_item()["categoria"] == "mascota":
+                mascotas.append(item_comprado)
             else:
                 inventario[item_comprado] = True
                 
@@ -656,14 +696,13 @@ def procesar_caramelo():
     sonido.play_dar()
     if estatus.caramelos > 0:
         animacion_caramelo()
-        estatus.cambio_felicidad(urandom.randint(7, 11))
-        estatus.cambio_disciplina(urandom.randint(-5, -2))
+        estatus.cambio_felicidad(urandom.randint(4, 6))
+        estatus.cambio_disciplina(urandom.randint(-3, -1))
         estatus.cambio_caramelos(-1)
         estatus.cambio_mimado(urandom.randint(1,2))
         if estatus.indispuesto:
             mensaje(f"{nene.nombre} se", "ha calmado", 2)
             estatus.indispuesto = False
-            nene.animacion_feliz(oled)
     else:
         nene.animacion_triste(oled)
         mensaje("Jolines :(", "No quedan...", 1.5)
@@ -675,6 +714,45 @@ def procesar_cacar():
     estatus.cambio_felicidad(urandom.randint(-2, -1))
     nene.animacion_triste(oled)
     estatus.cacar()
+
+# Procesar los efectos de la mascota que toque
+def procesar_mascota(mascota_elegida):
+    global sprt_mascota
+    if mascota_elegida == "pitupinga":
+        nene.animacion_corazoncitos(oled)
+        estatus.cambio_felicidad(urandom.randint(1,4))
+    elif mascota_elegida == "pikmin":
+        sprt_mascota = Sprite("pikminanimado1", 80, 39)
+        sonido.play_feliz()
+        nene.feliz()
+        nene.draw(oled)
+        sprt_mascota.draw(oled)
+        show()
+        
+        sleep(0.4)
+        nene.serio()
+        nene.draw(oled)
+        sprt_mascota.load_bytemap("pikminanimado0")
+        sprt_mascota.draw(oled)
+        show()
+        
+        sleep(0.4)
+        nene.feliz()
+        nene.draw(oled)
+        sprt_mascota.load_bytemap("pikminanimado1")
+        sprt_mascota.draw(oled)
+        show()
+        sleep(0.4)
+        nene.serio()
+        nene.draw(oled)
+        sprt_mascota.load_bytemap("pikminanimado0")
+        sprt_mascota.draw(oled)
+        show()
+        sleep(0.4)
+        sprt_mascota = Animado("pikmin", 80, 39, 4, 120, ciclo=True)
+        estatus.cambio_felicidad(urandom.randint(1,3))
+        estatus.cambio_llenito(urandom.randint(1,4))
+        
 
 # Procesar los efectos de castigar cuando llama la atencion
 def procesar_atencion_castigo():
@@ -732,9 +810,9 @@ def procesar_carta():
     nene_carta = Nene(especie, 0, 0, sonido)
     nene_carta.feliz()
     if especie == "tommi":
-        nene_carta.mover_a(25-int(nene_carta.ancho/2), 75 - nene.alto)
+        nene_carta.mover_a(25-int(nene_carta.ancho/2), 75 - nene_carta.alto)
     else:
-        nene_carta.mover_a(25-int(nene_carta.ancho/2), 60 - nene.alto)
+        nene_carta.mover_a(25-int(nene_carta.ancho/2), 60 - nene_carta.alto)
     nene_carta.especie = especie
     nene_carta.poner_accesorio(accesorio)
     # Dibujamos la escena
@@ -788,11 +866,16 @@ def procesar_evolucion():
     # Se programa el siguiente evento de este tipo
     evento_evolucion.actualizar_siguiente()
     estatus.actualizar_led()
+    # Desbloqueas items nuevos de la tienda
+    tienda.actualizar_disponibles(estatus)
     
 # Procesar el acto de nacer
 def procesar_nacimiento():
     led_rgb.pulse(colors=((1, 0, 0), (0, 1, 0), (0, 0, 1)), fps=10)
+    logros_nuevos = tienda.get_logros()
     inicializar()
+    tienda.heredar_logros(logros_nuevos)
+    tienda.actualizar_disponibles()
     animacion_nacimiento()
     mensaje("Se llamara...", f"{nene.nombre}! <3", 3)
     nene.animacion_feliz(oled)
@@ -885,8 +968,8 @@ def moverse():
     
     lim_der = 105
     
-    if inventario["pitupinga"]:
-        limite_der =  sprt_pitupinga.posX
+    if mascotas:
+        limite_der =  sprt_mascota.posX
 
     # Mirando a la izquierda
     if mirando == "izquierda":
@@ -1006,10 +1089,10 @@ def animacion_comer():
                         "Pasta", "Pipsa", "Melon", "Atun", "Choriso", "Morsilla", "T.Queso", "Choco",
                         "Verduras", "Lechita", "Sobrasada", "Cerveza", "Pescaito", "Bravas", "Mansana",
                         "Keso", "Tetas", "Humanos", "Mais", "Pasta", "Arros.B", "Webos", "Cocretas", "KrspKrm",
-                        "Cominos", "Lasania", "Churros", "Sandia"]
+                        "Cominos", "Lasania", "Churros", "Sandia", "Pieses", "Piedras"]
     rng_comida = comidas_posibles[urandom.randint(0, len(comidas_posibles) - 1)]
 
-    if estatus.llenito >= 90 or rng_comida == "Tomate":
+    if estatus.llenito > 80 or rng_comida == "Tomate":
         nene.animacion_triste(oled)
     else:
         nene.animacion_feliz(oled)
@@ -1091,12 +1174,14 @@ def main():
     global ultima_recuperacion
     global juego_pts1
     global juego_pts2
+    global sprt_mascota
     global contador_caricias
     global sensor_presionado
     
-    ultima_pitupinga = ticks_ms()
+    ultima_mascota = ticks_ms()
     ultima_indisp = ticks_ms()
-    pitupinga_activa = False
+    mascota_activa = False
+    mascota_elegida = "caca!!!"
     index_elegir_tienda = 0
     
     data_mangr = DataManager()
@@ -1122,9 +1207,9 @@ def main():
             print("")
             
             # dibujamos lo estático
-            # Ajustamos la posicion del nene si está chocando con pitupinga !!! ola nerea te amo jajja viste meti a pitupinga en el juego mola
-            if nene.posX + nene.ancho > sprt_pitupinga.posX and inventario["pitupinga"]:
-                    nene.mover_a(sprt_pitupinga.posX - nene.ancho, nene.posY)
+            # Ajustamos la posicion del nene si está chocando con mascota !!! ola nerea te amo jajja viste meti a pitupinga en el juego mola
+            if nene.posX + nene.ancho > sprt_mascota.posX and mascotas:
+                    nene.mover_a(sprt_mascota.posX - nene.ancho, nene.posY)
                     nene.ajustar_accesorio()
             nene.draw(oled)
             sprt_casa.draw(oled)
@@ -1144,26 +1229,27 @@ def main():
             if evento_evolucion.activo:
                 sprt_estrella.draw(oled)
                 
-            # Si está pitupinga la procesamos (judicialmente)
-            if pitupinga_activa:
-                sprt_pitupinga.draw(oled)
-                if urandom.randint(0, 430) < 1:
-                    nene.animacion_corazoncitos(oled)
-                    estatus.cambio_felicidad(urandom.randint(1,4))
-                if urandom.randint(0, 300) < 20:
-                    direccion = urandom.randint(0,2)
-                    if direccion == 0 and sprt_pitupinga.posX > nene.posX + nene.ancho + 1:
-                        sprt_pitupinga.mover_x(-1)
-                    elif direccion == 1 and sprt_pitupinga.posX + sprt_pitupinga.ancho < sprt_caquita.posX - 1:
-                        sprt_pitupinga.mover_x(1)
-                if ticks_diff(ticks_ms(), ultima_pitupinga) >= 300000:
-                    pitupinga_activa = False
+            # Si está pitupinga la procesamos (judicialmente) (u otras mascotas)
+            if mascota_activa:
+                sprt_mascota.draw(oled)
+                if urandom.randint(0, 350) < 1:
+                    procesar_mascota(mascota_elegida)
+                if not mascota_elegida == "pikmin":
+                    if urandom.randint(0, 300) < 20:
+                        direccion = urandom.randint(0,2)
+                        if direccion == 0 and sprt_mascota.posX > nene.posX + nene.ancho + 1:
+                            sprt_mascota.mover_x(-1)
+                        elif direccion == 1 and sprt_mascota.posX + sprt_mascota.ancho < sprt_caquita.posX - 1:
+                            sprt_mascota.mover_x(1)
+                if ticks_diff(ticks_ms(), ultima_mascota) >= 300000: 
+                    mascota_activa = False
                     nene.animacion_feliz(oled)
                     sonido.play_evolucion()
 
             # Procesamos que el nene pueda estar indispuesto
-            if estatus.indispuesto and ticks_diff(ticks_ms(), ultima_indisp) >= 640000:
+            if estatus.indispuesto and ticks_diff(ticks_ms(), ultima_indisp) >= 430000:
                 nene.animacion_triste(oled)
+                mensaje(f"{nene.nombre} se", "ha calmado", 2)
                 estatus.indispuesto = False
 
             # procesamos las entradas
@@ -1225,18 +1311,26 @@ def main():
             if urandom.randint(0, 10000) <= 1 and estatus.felicidad > 65:
                nene.animacion_feliz(oled)
             # Probabilidad de ponerse indispuesto
+            factor = 1.19
+            if estatus.fase == "Bebe":
+                factor = 1.07
             tirada_indisp = urandom.randint(0, 450000)
-            if estatus.disciplina < 70 and not estatus.indispuesto and not estatus.fase == "Bebe":
-                prob_indsp = int((70 - estatus.disciplina) ** 1.05)
+            if estatus.disciplina <= 70 and not estatus.indispuesto:
+                prob_indsp = int((70 - estatus.disciplina) ** factor)
                 if tirada_indisp < prob_indsp:
                     ultima_indisp = ticks_ms()
                     procesar_indisp()
             # Probabilidad de moverse
             moverse()
-            # Probabilidad de pitupinga
-            if not pitupinga_activa and inventario["pitupinga"] and urandom.randint(0,8000) <= 1:
-                pitupinga_activa = True
-                ultima_pitupinga = ticks_ms()
+            # Probabilidad de mascota
+            if not mascota_activa and mascotas and urandom.randint(0, 13000) <= 1: 
+                mascota_elegida = mascotas[urandom.randint(0, len(mascotas) - 1)]
+                if mascota_elegida == "pikmin":
+                    sprt_mascota = Animado(mascota_elegida, 80, 39, 4, 120, ciclo=True)
+                else:
+                    sprt_mascota = Animado(mascota_elegida, 80, 39, 4, 90)
+                mascota_activa = True
+                ultima_mascota = ticks_ms()
                 nene.animacion_feliz(oled)
                 sonido.play_evolucion()
             
@@ -1256,7 +1350,7 @@ def main():
             sprt_zzz.draw(oled)
         
             # procesamos las entradas
-            if boton_a.is_pressed and estatus.energia > 50:
+            if boton_a.is_pressed and estatus.energia > 40:
                 sonido.play_evolucion()
                 fase_actual = 1
                 estatus.actualizar_led()
@@ -1264,7 +1358,7 @@ def main():
                     sprt_casa.cambiar_sprite("casa_lego", 5, 32)
                 else:
                     sprt_casa.cambiar_sprite("casa", 5, 32)
-            if boton_b.is_pressed and estatus.energia > 50:
+            if boton_b.is_pressed and estatus.energia > 40:
                 sonido.play_evolucion()
                 fase_actual = 1
                 estatus.actualizar_led()
@@ -1272,7 +1366,7 @@ def main():
                     sprt_casa.cambiar_sprite("casa_lego", 5, 32)
                 else:
                     sprt_casa.cambiar_sprite("casa", 5, 32)
-            if boton_c.is_pressed and estatus.energia > 50:
+            if boton_c.is_pressed and estatus.energia > 40:
                 sonido.play_evolucion()
                 fase_actual = 1
                 estatus.actualizar_led()
@@ -1295,7 +1389,7 @@ def main():
                 if not evento.nombre == "ev_evolucion":
                     evento.esperar(98)
                     
-            ultima_pitupinga += 98
+            ultima_mascota += 98
             
             # El nene recupera energia
             ahora = ticks_ms()
@@ -1361,16 +1455,26 @@ def main():
             if minijuegos.get_minijuego_name() == "C.C.M":
                 minijuegos.minijuego_ccm(oled, boton_a, boton_b, boton_c, sonido, estatus, inventario, sprt_casa,
                        procesar_ganar=procesar_ganar, procesar_perder=procesar_perder, procesar_dormir=procesar_dormir, show=show)
-                fase_actual = 1
+                if fases_juego[fase_actual] == "jugando":
+                    fase_actual = 1
                     
             # Juego de memoria
             elif minijuegos.get_minijuego_name() == "Cartas":
                 minijuegos.minijuego_memoria(oled, boton_a, boton_b, boton_c, sonido, estatus, inventario, sprt_carta, show, procesar_dormir, final_cartas, parpadear)
-                fase_actual = 1
-                
+                if fases_juego[fase_actual] == "jugando":
+                    fase_actual = 1
+            
+            # Juego de pintar
             elif minijuegos.get_minijuego()["nombre"] == "Pintar":
                 minijuegos.minijuego_pintar(oled, boton_a, boton_b, boton_c, sonido, estatus, inventario, nene, led_rgb, mensaje, show, procesar_dormir, final_cartas, parpadear)
-                fase_actual = 1
+                if fases_juego[fase_actual] == "jugando":
+                    fase_actual = 1
+                
+            # Juego de cocinar
+            elif minijuegos.get_minijuego()["nombre"] == "Cocina":
+                minijuegos.minijuego_cocina(oled, boton_a, boton_b, boton_c, sonido, estatus, inventario, nene, led_rgb, mensaje, show, procesar_dormir, final_cocina, parpadear, eventos, ultima_mascota)
+                if fases_juego[fase_actual] == "jugando":
+                    fase_actual = 1
                         
         
         # ----------  FASE DE ELEGIR TIENDA ----------
@@ -1483,6 +1587,8 @@ def main():
 main()
 
  
+
+
 
 
 

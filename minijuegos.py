@@ -3,6 +3,7 @@ import framebuf
 from time import sleep, ticks_ms, ticks_diff
 from sonido import Sonido
 from animado import Animado
+from evento import Evento
 from picozero import RGBLED
 from estatus import Estatus
 from ssd1306 import SSD1306_I2C
@@ -163,13 +164,14 @@ class Minijuegos:
         fase_actual = 1
         estatus.actualizar_led()
         if juego_pts1 == 2:
-            if estatus.energia < 15:
-                procesar_dormir()
             procesar_ganar()
-        else:
             if estatus.energia < 15:
                 procesar_dormir()
+        else:
             procesar_perder()
+            if estatus.energia < 15:
+                procesar_dormir()
+            
 
 
     def minijuego_memoria(self, oled, boton_a, boton_b, boton_c, sonido, estatus, inventario, sprt_carta, show, procesar_dormir, final_cartas, parpadear):
@@ -273,9 +275,9 @@ class Minijuegos:
                 fase_actual = 1
                 oled.fill(0)
                 estatus.actualizar_led()
+                final_cartas(ronda - 2)
                 if estatus.energia < 15:
                     procesar_dormir()
-                final_cartas(ronda - 2)
             else:
                 sonido.play_acierto()
                 parpadear(5)
@@ -339,14 +341,26 @@ class Minijuegos:
 
                 show()
                 sleep(0.07)
-
             parpadear(5)
             led_rgb.color = (r_jug*25,g_jug*25,b_jug*25)
             sonido.play_dar()
             sleep(0.7)
             led_rgb.color = (0,0,0)
             sleep(0.4)
-
+            led_rgb.color = (R*25, G*25, B*25)
+            sonido.play_dar()
+            sleep(0.7)
+            led_rgb.color = (0,0,0)
+            sleep(0.4)
+            led_rgb.color = (r_jug*25,g_jug*25,b_jug*25)
+            sonido.play_dar()
+            sleep(0.7)
+            led_rgb.color = (0,0,0)
+            sleep(0.4)
+            led_rgb.color = (R*25, G*25, B*25)
+            sonido.play_dar()
+            sleep(0.7)
+            # Comprobamos si el jugador se ha acercado
             diferencia = ((R-r_jug)**2 + (G-g_jug)**2 + (B-b_jug)**2)**0.5
             if diferencia <= 3:
                 nene.animacion_feliz(oled)
@@ -364,13 +378,179 @@ class Minijuegos:
                 fase_actual = 1
                 oled.fill(0)
                 estatus.actualizar_led()
+                final_cartas(ronda)
                 if estatus.energia < 15:
                     procesar_dormir()
-                final_cartas(ronda)
             else:
                 sonido.play_acierto()
                 parpadear(5)
                 ronda += 1
+                
+                
+    def minijuego_cocina(self, oled, boton_a, boton_b, boton_c, sonido, estatus, inventario, nene, led_rgb, mensaje, show, procesar_dormir, final_cocina, parpadear, eventos, ultima_mascota):
+        # Mensaje de introduccion
+        oled.fill(0)
+        sonido.play_barrer()
+        mensaje("Recoge todo", "para cocinar!", 2, volum=False)
+        mensaje("Cuidado con", "los tomates..", 2, volum=True)
+        # Inicializamos el juego
+        derrota = False
+        puntos = 0
+        vidas = 3
+        max_vidas = 3
+        if inventario["sal"]:
+            vidas = 4
+            max_vidas = 4
+        dificultad = 0
+        verduras = []
+        verduras.append(Sprite("nabo", urandom.randint(20, 95), urandom.randint(-30,-15)))
+        ultima_generada = ticks_ms()
+        periodo_generacion = 2400
+        prob_tomates = 27
+        velocidad_jugador = 3
+        velocidad_verduras = 2
+        accesorio_anterior = nene.accesorio
+        # Posicionamos al nene y cogemos el objeto de accesorio
+        nene.mover_a(64-int(nene.ancho/2), 54)
+        nene.poner_accesorio("acc_cacerolaaccesorio")
+        nene.ajustar_accesorio()
+        cacerola = nene.get_accesorio_object()
+        nene.mover_y(47 - cacerola.pos_y)
+        
+        while not derrota:
+            
+            # Limpiamos la pantalla
+            oled.fill(0)
+            
+            # Tiramos la probabilidad de generar un nuevo objeto
+            if ticks_diff(ticks_ms(), ultima_generada) >= periodo_generacion:
+                tirada_verdura = urandom.randint(0, 100)
+                # 20% inicial de meter un tomate
+                if tirada_verdura < prob_tomates:
+                    verduras.append(Sprite("tomate", urandom.randint(20, 95), urandom.randint(-30,-15)))
+                # 5% de meter una fresa
+                elif tirada_verdura < prob_tomates + 5:
+                    verduras.append(Sprite("fresa", urandom.randint(20, 95), urandom.randint(-30,-15)))
+                # 70% de meter un nabo
+                else:
+                    verduras.append(Sprite("nabo", urandom.randint(20, 95), urandom.randint(-30,-15)))
+                ultima_generada = ticks_ms()
+            
+            # Procesamos las entradas
+            if boton_a.down or boton_b.down:
+                if cacerola.pos_x > 4:
+                    nene.mover_x(-velocidad_jugador)
+                    nene.ajustar_accesorio()
+            if boton_c.down:
+                if cacerola.pos_x + cacerola.ancho < 124:
+                    nene.mover_x(velocidad_jugador)
+                    nene.ajustar_accesorio()
+            
+            # Dibujamos al nene
+            nene.draw(oled)
+            
+            # Retrasamos los eventos
+            for evento in eventos:
+                print(evento.siguiente)
+                if not evento.nombre == "ev_evolucion":
+                    evento.esperar(65)
+            ultima_mascota += 65
+            
+            # Procesamos las verduras (en la TermoMix)
+            for verdura in verduras[:]:
+                # Dibujamos y movemos la verdura
+                verdura.draw(oled)
+                verdura.mover_y(velocidad_verduras)
+                # Procesamos si toca al jugador
+                if verdura.pos_y + 6 >= cacerola.pos_y and verdura.pos_x + verdura.ancho >= cacerola.pos_x + 2 and verdura.pos_x <= cacerola.pos_x + cacerola.ancho - 2:
+                    verduras.remove(verdura)
+                    if verdura.name == "nabo":
+                        sonido.play_acierto()
+                        puntos += 1
+                    elif verdura.name == "tomate":
+                        sonido.play_error()
+                        parpadear(1)
+                        vidas -= 1
+                    elif verdura.name == "fresa":
+                        sonido.play_evolucion()
+                        if vidas < max_vidas:
+                            vidas += 1
+                        puntos += 1
+                # Procesamos si toca el suelo
+                elif verdura.pos_y >= 64:
+                    verduras.remove(verdura)
+                    if verdura.name == "nabo":
+                        sonido.play_error()
+                        parpadear(1)
+                        vidas -= 1
+                
+            # Aumentamos la dificultad pasado cierto punto
+            if dificultad == 0 and puntos >= 7:
+                periodo_generacion = 1800
+                velocidad_verduras = 3
+                dificultad += 1
+            elif dificultad == 1 and puntos >= 15:
+                periodo_generacion = 1300
+                prob_tomates += 5
+                dificultad += 1
+            elif dificultad == 2 and puntos >= 23:
+                velocidad_verduras = 4
+                dificultad += 1
+            elif dificultad == 3 and puntos >= 30:
+                periodo_generacion = 1000
+                prob_tomates += 10
+                dificultad += 1
+            elif dificultad == 4 and puntos >= 35:
+                velocidad_verduras = 5
+                dificultad += 1
+            elif dificultad == 5 and puntos >= 40:
+                periodo_generacion = 800
+                prob_tomates += 5
+                dificultad += 1
+                
+            # Dibujamos la interfaz
+            oled.text(f"{vidas}", 114, 7)
+            oled.text(f"P{puntos}", 7, 7)
+            sprt_corazon = Sprite("vida_juego", 103, 7)
+            sprt_corazon.draw(oled)
+            
+            # Dibujamos márgenes
+            oled.hline(0, 0, 128, 1)
+            oled.hline(0, 63, 128, 1)
+            oled.vline(0, 0, 64, 1)     
+            oled.vline(127, 0, 64, 1)
+            
+            # Procesamos si perdemos
+            if vidas == 0:
+                sleep(1)
+                sonido.play_error()
+                parpadear(5)
+                derrota = True
+            
+            # Dibujamos y dejamos pasar los frames
+            show()
+            sleep(0.05)
+            
+            if derrota:
+                nene.mover_a(64 - int(nene.ancho/2), 64-nene.alto)
+                if accesorio_anterior == "ninguno":
+                    nene.quitar_accesorio()
+                else:
+                    nene.poner_accesorio(accesorio_anterior)
+                nene.ajustar_accesorio()
+                fase_actual = 1
+                oled.fill(0)
+                estatus.actualizar_led()
+                final_cocina(puntos)
+                if estatus.energia < 15:
+                    procesar_dormir()
+                    
+                
+            
+
+
+
+
 
 
 

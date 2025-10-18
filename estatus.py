@@ -138,6 +138,10 @@ class Estatus:
     def fase(self):
         return fases[self._fase]
     
+    @property
+    def fase_num(self):
+        return self._fase
+    
     @fase.setter
     def fase(self, n):
         self._fase = n
@@ -155,7 +159,7 @@ class Estatus:
     def cambio_disciplina(self, i):
         self.disciplina += i
         if i > 0 and self._libro:
-            self.disciplina += urandom.randint(1, 3)
+            self.disciplina += urandom.randint(1, 4)
 
     def cambio_dinero(self, i):
         self.dinero += i
@@ -194,6 +198,8 @@ class Estatus:
 
  
     
+
+
 
 
 
