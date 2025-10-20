@@ -454,11 +454,12 @@ def procesar_comer():
         if inventario["nutella"]:
             estatus.cambio_llenito(urandom.randint(2, 5))
             estatus.cambio_felicidad(urandom.randint(1, 3))
-        if estatus.llenito > 80:
+        if estatus.llenito > 76:
             if inventario["nutella"] and urandom.randint(0, 100) < 60:
                 estatus.cambio_atiborrado(1)
             estatus.cambio_atiborrado(1)
-            estatus.cambio_felicidad(urandom.randint(-4,-2))
+            if urandom.randint(0, 100) <= 5:
+                procesar_enfermar()
     else:
         nene.animacion_triste(oled)
         estatus.cambio_felicidad(-1)
@@ -472,6 +473,7 @@ def procesar_limpiar():
     estatus.limpiar()
     evento_caca.desactivar()
     evento_caca.actualizar_siguiente()
+    estatus.cambio_felicidad(urandom.randint(3,4))
     animacion_limpiar()
 
 # Procesar los efectos de enfermar
@@ -564,13 +566,18 @@ def procesar_perder():
 # Procesar el final del juego de las cartas
 def final_cartas(ronda):
     sprt_casa.draw(oled)
-    inc_dinero = urandom.randint(ronda - 1, ronda + 1)
+    inc_dinero = urandom.randint(ronda - 1, ronda + 2)
     fbuf = framebuf.FrameBuffer(bytearray(24), 24, 8, framebuf.MONO_HLSB)
     fbuf.text(f"+{inc_dinero}$", 0, 0)
     oled.blit(fbuf, 94, 15)
     nene.mover_a(40, 64 - nene.alto)
     nene.ajustar_accesorio()
-    if inc_dinero > 6:
+    if inc_dinero > 8:
+        nene.animacion_feliz(oled)
+        nene.animacion_feliz(oled)
+        estatus.cambio_felicidad(urandom.randint(5, 7))
+        estatus.cambio_disciplina(urandom.randint(4, 7))
+    elif inc_dinero > 6:
         nene.animacion_feliz(oled)
         nene.animacion_feliz(oled)
         estatus.cambio_felicidad(urandom.randint(3, 6))
@@ -608,12 +615,12 @@ def final_cocina(puntos):
         estatus.cambio_felicidad(urandom.randint(-4, -2))
         estatus.cambio_disciplina(urandom.randint(0, 2))
     estatus.cambio_dinero(inc_dinero)
-    if puntos >= 50 and not tienda.get_logro("cocina50")[0]:
+    if puntos >= 50 and (not tienda.get_logro("cocina50")[0] or tienda.get_logro("cocina50")[1] == 0):
         sonido.play_evolucion()
         mensaje("Mas de 50?", "Menudo chef!", 2)
         mensaje("Desbloqueaste", "algo nuevo...", 2)
         tienda.ganar_logro("cocina50")
-    if puntos >= 70 and not tienda.get_logro("cocina70")[0]:
+    if puntos >= 70 and (not tienda.get_logro("cocina70")[0] or tienda.get_logro("cocina70")[1] == 0):
         sonido.play_evolucion()
         mensaje("+70 puntos?!", "Almondingas!", 2)
         mensaje("Desbloqueaste", "algo nuevo...", 2)
@@ -711,7 +718,7 @@ def procesar_caramelo():
 def procesar_cacar():
     global prob_enfermar
     prob_enfermar = 18
-    estatus.cambio_felicidad(urandom.randint(-2, -1))
+    estatus.cambio_felicidad(-2)
     nene.animacion_triste(oled)
     estatus.cacar()
 
@@ -720,7 +727,7 @@ def procesar_mascota(mascota_elegida):
     global sprt_mascota
     if mascota_elegida == "pitupinga":
         nene.animacion_corazoncitos(oled)
-        estatus.cambio_felicidad(urandom.randint(1,4))
+        estatus.cambio_felicidad(urandom.randint(2,5))
     elif mascota_elegida == "pikmin":
         sprt_mascota = Sprite("pikminanimado1", 80, 39)
         sonido.play_feliz()
@@ -750,8 +757,8 @@ def procesar_mascota(mascota_elegida):
         show()
         sleep(0.4)
         sprt_mascota = Animado("pikmin", 80, 39, 4, 120, ciclo=True)
-        estatus.cambio_felicidad(urandom.randint(1,3))
-        estatus.cambio_llenito(urandom.randint(1,4))
+        estatus.cambio_energia(urandom.randint(1,5))
+        estatus.cambio_llenito(urandom.randint(1,5))
         
 
 # Procesar los efectos de castigar cuando llama la atencion
@@ -1092,7 +1099,7 @@ def animacion_comer():
                         "Cominos", "Lasania", "Churros", "Sandia", "Pieses", "Piedras"]
     rng_comida = comidas_posibles[urandom.randint(0, len(comidas_posibles) - 1)]
 
-    if estatus.llenito > 80 or rng_comida == "Tomate":
+    if estatus.llenito > 76 or rng_comida == "Tomate":
         nene.animacion_triste(oled)
     else:
         nene.animacion_feliz(oled)
@@ -1106,7 +1113,7 @@ def animacion_comer():
         fbuf.text(f"Ewwww!!!", 10, 8)
         fbuf.text(f"{rng_comida}!!", 10, 25)
     else:
-        if estatus.llenito >= 90:
+        if estatus.llenito > 76:
             if inventario["nutella"] and urandom.randint(1,3) == 3:
                 fbuf.text(f"{rng_comida}...", 10, 8)
                 fbuf.text("con nutella...", 10, 25)
@@ -1314,7 +1321,7 @@ def main():
             factor = 1.19
             if estatus.fase == "Bebe":
                 factor = 1.07
-            tirada_indisp = urandom.randint(0, 450000)
+            tirada_indisp = urandom.randint(0, 330000)
             if estatus.disciplina <= 70 and not estatus.indispuesto:
                 prob_indsp = int((70 - estatus.disciplina) ** factor)
                 if tirada_indisp < prob_indsp:
@@ -1537,6 +1544,8 @@ def main():
                 fbuf.text(f"{precio}$", 54, 51)
             else:
                 fbuf.text("SOLD!", 46, 51)
+            if tienda.get_item_name() == "caramelo":
+                fbuf.text(f"{estatus.caramelos}", 33, 6)
             oled.blit(fbuf, 0, 0)
             tienda.draw(oled)
             sprt_señor_tienda.draw(oled)

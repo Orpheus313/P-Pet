@@ -362,7 +362,7 @@ class Minijuegos:
             sleep(0.7)
             # Comprobamos si el jugador se ha acercado
             diferencia = ((R-r_jug)**2 + (G-g_jug)**2 + (B-b_jug)**2)**0.5
-            if diferencia <= 3:
+            if diferencia <= 3.5:
                 nene.animacion_feliz(oled)
             else:
                 derrota = True

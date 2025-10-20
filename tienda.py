@@ -5,8 +5,8 @@ items_def = {
     "sal": {"precio": 7, "img": "item_sal", "vendido": False, "m1": "Podra servir", "m2": "para jugar?", "categoria": "otro", "apartado": "mejora", "disponible": True},
     "lego": {"precio": 15, "img": "item_lego", "vendido": False, "m1": "Lo montais", "m2": "felises :D", "categoria": "otro", "apartado": "mejora", "disponible": False},
     "nutella": {"precio": 12, "img": "item_nutella", "vendido": False, "m1": "SIIII!!", "m2": "SU FAVORITA!", "categoria": "otro", "apartado": "mejora", "disponible": True},
-    "cartas": {"precio": 14, "img": "item_cartas", "vendido": False, "m1": "Que ganas de", "m2": "jugar a algo!", "categoria": "otro", "apartado": "articulo", "disponible": True},
-    "pintura": {"precio": 13, "img": "item_pintura", "vendido": False, "m1": "Pintaremos", "m2": "algo lindo!", "categoria": "otro", "apartado": "articulo", "disponible": False},
+    "cartas": {"precio": 13, "img": "item_cartas", "vendido": False, "m1": "Que ganas de", "m2": "jugar a algo!", "categoria": "otro", "apartado": "articulo", "disponible": True},
+    "pintura": {"precio": 14, "img": "item_pintura", "vendido": False, "m1": "Pintaremos", "m2": "algo lindo!", "categoria": "otro", "apartado": "articulo", "disponible": False},
     "cacerola": {"precio": 15, "img": "item_cacerola", "vendido": False, "m1": "A cocinar", "m2": "almondingas!", "categoria": "otro", "apartado": "articulo", "disponible": False},
     "pastilla": {"precio": 16, "img": "item_pastilla", "vendido": False, "m1": "Vitaminas pa", "m2": "estar sanito", "categoria": "otro", "apartado": "mejora", "disponible": False},
     "vater": {"precio": 12, "img": "item_vater", "vendido": False, "m1": "A ver si asi", "m2": "ensucia menos", "categoria": "otro", "apartado": "mejora", "disponible": True},
@@ -22,8 +22,8 @@ items_def = {
     "chef": {"precio": 7, "img": "item_chef", "vendido": False, "m1": "Sabra hacer", "m2": "brounis?", "categoria": "accesorio", "apartado": "ropa", "disponible": True},
     "pelito": {"precio": 8, "img": "item_pelito", "vendido": False, "m1": "OOOO!!!", "m2": "Parece bebe!", "categoria": "accesorio", "apartado": "ropa", "disponible": True},
     "cacerolaaccesorio": {"precio": 10, "img": "item_cacerolaaccesorio", "vendido": False, "m1": "Cuidado!! Las", "m2": "almondingas!!", "categoria": "accesorio", "apartado": "ropa", "disponible": False},
-    "pitupinga": {"precio": 15, "img": "item_pitupinga", "vendido": False, "m1": "Olaaa", "m2": "Pitupinga!", "categoria": "mascota", "apartado": "articulo", "disponible": True},
-    "pikmin": {"precio": 13, "img": "item_pikmin", "vendido": False, "m1": "Piiikmin!", "m2": "/Voz de Manu", "categoria": "mascota", "apartado": "articulo", "disponible": False},
+    "pitupinga": {"precio": 13, "img": "item_pitupinga", "vendido": False, "m1": "Olaaa", "m2": "Pitupinga!", "categoria": "mascota", "apartado": "articulo", "disponible": True},
+    "pikmin": {"precio": 15, "img": "item_pikmin", "vendido": False, "m1": "Piiikmin!", "m2": "/Voz de Manu", "categoria": "mascota", "apartado": "articulo", "disponible": False},
     "diamante": {"precio": 20, "img": "item_diamante", "vendido": False, "m1": "Tan caro?!?", "m2": "Pa que sera?", "categoria": "otro", "apartado": "articulo", "disponible": True}
     }
 
@@ -65,7 +65,7 @@ class Tienda:
         for it in self.items:
             self.items[it]["vendido"] = False
         for it in logros:
-            logros[it][0] = False
+            logros[it] = (False, 0)
             
     def actualizar_disponibles(self, estatus=None):
         if logros["cocina50"][0]:
