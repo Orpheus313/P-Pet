@@ -140,6 +140,9 @@ eventos.append(evento_evolucion)
 # El nene recupera energia al dormir
 ultima_recuperacion = ticks_ms()
 
+# Flag de si hay una mascota activa
+mascota_activa = False
+
 # Cuenta las veces que se pasa el dedo por el capacitador
 contador_caricias = 0
 sensor_presionado = False
@@ -194,10 +197,12 @@ def inicializar():
     global prob_enfermar
     global ultima_recuperacion
     global inventario
+    global mascota_activa
     nene.inicializar()
     estatus.inicializar()
     tienda.inicializar()
     minijuegos.inicializar()
+    mascota_activa = False
     prob_enfermar = 1
     ultima_recuperacion = ticks_ms()
     mascotas = []
@@ -207,6 +212,16 @@ def inicializar():
     for evento in eventos:
         evento.desactivar()
         evento.actualizar_siguiente()
+        
+# Auxiliar para hacer copias del diccionario lol
+def deepcopy_dict(d):
+    nd = {}
+    for k, v in d.items():
+        if isinstance(v, dict):
+            nd[k] = deepcopy_dict(v)
+        else:
+            nd[k] = v
+    return nd
         
 # Carga los datos
 def cargar_datos(data_manager):
@@ -879,7 +894,7 @@ def procesar_evolucion():
 # Procesar el acto de nacer
 def procesar_nacimiento():
     led_rgb.pulse(colors=((1, 0, 0), (0, 1, 0), (0, 0, 1)), fps=10)
-    logros_nuevos = tienda.get_logros()
+    logros_nuevos = deepcopy_dict(tienda.get_logros())
     inicializar()
     tienda.heredar_logros(logros_nuevos)
     tienda.actualizar_disponibles()
@@ -1182,6 +1197,7 @@ def main():
     global juego_pts1
     global juego_pts2
     global sprt_mascota
+    global mascota_activa
     global contador_caricias
     global sensor_presionado
     
@@ -1318,9 +1334,9 @@ def main():
             if urandom.randint(0, 10000) <= 1 and estatus.felicidad > 65:
                nene.animacion_feliz(oled)
             # Probabilidad de ponerse indispuesto
-            factor = 1.19
+            factor = 1.21
             if estatus.fase == "Bebe":
-                factor = 1.07
+                factor = 1.09
             tirada_indisp = urandom.randint(0, 330000)
             if estatus.disciplina <= 70 and not estatus.indispuesto:
                 prob_indsp = int((70 - estatus.disciplina) ** factor)
@@ -1545,7 +1561,9 @@ def main():
             else:
                 fbuf.text("SOLD!", 46, 51)
             if tienda.get_item_name() == "caramelo":
-                fbuf.text(f"{estatus.caramelos}", 33, 6)
+                texto_caramelos = f"{estatus.caramelos}"
+                fbuf.text(texto_caramelos, 35 - len(texto_caramelos) * 8 , 6)
+
             oled.blit(fbuf, 0, 0)
             tienda.draw(oled)
             sprt_señor_tienda.draw(oled)
@@ -1596,6 +1614,8 @@ def main():
 main()
 
  
+
+
 
 
 

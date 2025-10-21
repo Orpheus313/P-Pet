@@ -32,6 +32,7 @@ class Minijuegos:
         for it in minijuegos:
             minijuegos[it]["disponible"] = False
         minijuegos["CCM"]["disponible"] = True
+        self.dibujo.cambiar_sprite(minijuegos[minijuegos_posibles[0]]["img"], 15, 5)
         
 
     def avanzar_index(self):
@@ -547,6 +548,8 @@ class Minijuegos:
                     
                 
             
+
+
 
 
 

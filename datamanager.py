@@ -69,6 +69,8 @@ class DataManager:
         
         
     def save_tienda(self, tienda):
+        self._datos["tienda_items_vendidos"] = []  
+        self._datos["logros_desbloqueados"] = []   
         for nombre, info in tienda.get_items().items():
             if info["vendido"]:
                 self._datos["tienda_items_vendidos"].append(nombre)
@@ -119,6 +121,8 @@ class DataManager:
         return self._datos.get(clave)
         
     
+
+
 
 
 
