@@ -260,8 +260,8 @@ class Nene(Sprite):
                         
             # Si es P, en Miqiano, Qimienico o Tommi
             else:
-                # Si la disciplina esta entre 40 y 60, tienes >= 40 de atiborrado y le has dado >= 17 caramelos -> Tommi
-                if estatus.disciplina >= 40 and estatus.disciplina <= 60 and estatus.atiborrado >= 40 and estatus.mimado >= 17:
+                # Si la disciplina esta entre 40 y 60, tienes >= 35 de atiborrado y le has dado >= 17 caramelos -> Tommi
+                if estatus.disciplina >= 40 and estatus.disciplina <= 60 and estatus.atiborrado >= 35 and estatus.mimado >= 17:
                     self.evol_tommi()
                 # Si disciplina < 30 -> 95% Qimienico 5% Miqiano
                 elif estatus.disciplina < 30:
@@ -553,6 +553,8 @@ class Nene(Sprite):
         self._registro_nenes = registro
 
     
+
+
 
 
 
